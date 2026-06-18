@@ -75,6 +75,36 @@ export interface AdminEventDraft extends AdminContentDraftBase {
 
 export type AdminContentDraft = AdminCaseDraft | AdminEventDraft;
 
+/** Fills missing case fields so editor sections never crash on partial API list rows. */
+export function normalizeCaseDraft(draft: AdminCaseDraft): AdminCaseDraft {
+  return {
+    ...draft,
+    kind: 'case',
+    anchorNav: Array.isArray(draft.anchorNav) ? draft.anchorNav : [],
+    heroBreadcrumbs: Array.isArray(draft.heroBreadcrumbs)
+      ? draft.heroBreadcrumbs
+      : ['Главная', 'Кейсы'],
+    heroTitle: draft.heroTitle ?? '',
+    leadParagraphs: Array.isArray(draft.leadParagraphs) ? draft.leadParagraphs : [],
+    highlights: Array.isArray(draft.highlights) ? draft.highlights : [],
+    trailParagraphs: Array.isArray(draft.trailParagraphs) ? draft.trailParagraphs : [],
+    businessStats: Array.isArray(draft.businessStats) ? draft.businessStats : [],
+    implementedItems: Array.isArray(draft.implementedItems) ? draft.implementedItems : [],
+    narrativeSections: Array.isArray(draft.narrativeSections) ? draft.narrativeSections : [],
+  };
+}
+
+export function normalizeContentDraft(draft: AdminContentDraft): AdminContentDraft {
+  if (draft.kind === 'case') {
+    return normalizeCaseDraft(draft);
+  }
+  return {
+    ...draft,
+    anchorNav: Array.isArray(draft.anchorNav) ? draft.anchorNav : [],
+    paragraphs: Array.isArray(draft.paragraphs) ? draft.paragraphs : [],
+  };
+}
+
 export interface AdminUserRecord {
   id: string;
   organization: string;

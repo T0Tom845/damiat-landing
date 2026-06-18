@@ -1,12 +1,15 @@
 import React, { useMemo } from 'react';
 
 import { cn } from '../../../components/primitives/_shared';
+import { BLOCK_CALCULATOR_SUMMARY_GRID_CLASS } from '../../_shared/blockLayout';
 
 import type { DamiatCalculatorSummaryData } from './DamiatCalculatorBlock.types';
 
 export interface DamiatCalculatorSummaryProps {
   data: DamiatCalculatorSummaryData | null;
   device1: boolean;
+  /** Суммарная прибыль за сезон по активному сценарию; null — нет объёма */
+  seasonProfitRub?: string | null;
   hasVolume?: boolean;
   className?: string;
 }
@@ -23,47 +26,54 @@ type SummaryChip = {
 function SummaryChipCard({ chip, withDamiat }: { chip: SummaryChip; withDamiat: boolean }) {
   const isPrimary = chip.primary === true;
   const isNeutral = chip.neutral === true;
+  const isProfit = chip.id === 'profit';
+  const isBenefit = chip.id === 'money' && withDamiat;
+  const isSaved = chip.id === 'mass';
+  const isDeviceCost = chip.id === 'cost';
+  const isFirstTwo = chip.id === 'profit' || chip.id === 'money';
 
   return (
     <div
       className={cn(
-        'flex h-full min-h-[var(--space-80)] min-w-[calc(var(--space-120)+var(--space-20))] flex-1 flex-col justify-end rounded-[var(--radius-medium)] border px-[var(--space-inset-l)] py-[var(--space-10)]',
-        isNeutral && 'border-[var(--color-border-base)] bg-[var(--color-surface-2)]',
-        !isNeutral &&
+        'flex h-full min-h-[var(--space-92)] min-w-0 flex-col rounded-[var(--radius-medium)] px-[var(--space-inset-m)] py-[var(--space-12)]',
+        'max-[1023px]:min-h-[88px]',
+        isFirstTwo && 'justify-end border',
+        isFirstTwo &&
           isPrimary &&
           withDamiat &&
-          'border-[var(--color-brand-primary)] bg-[var(--color-brand-muted)] shadow-elevation-1',
-        !isNeutral &&
+          'border-[var(--color-brand-primary)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-brand-muted)_92%,white)_0%,color-mix(in_srgb,var(--color-brand-muted)_72%,white)_100%)] shadow-elevation-1',
+        isFirstTwo &&
           isPrimary &&
           !withDamiat &&
           'border-[var(--color-danger-base)] bg-[var(--color-danger-subtle)] shadow-elevation-1',
-        !isNeutral &&
-          !isPrimary &&
+        isSaved &&
           withDamiat &&
-          'border-[var(--color-brand-primary)] bg-[var(--color-surface-2)]',
-        !isNeutral &&
-          !isPrimary &&
+          'justify-end border border-[var(--color-brand-primary)] bg-[var(--color-surface-2)]',
+        isSaved &&
           !withDamiat &&
-          'border-[var(--color-danger-base)] bg-[var(--color-surface-2)]',
+          'justify-end border border-[var(--color-danger-base)] bg-[var(--color-surface-2)]',
+        isDeviceCost && 'justify-end border border-transparent bg-[var(--color-surface-2)]',
       )}
     >
-      <span className="text-style-body font-medium leading-snug text-[var(--color-text-muted)]">
+      <span className="text-style-body font-medium leading-snug text-[var(--color-text-muted)] max-[767px]:text-style-body-sm">
         {chip.label}
       </span>
       <span
         className={cn(
           'text-style-h3 text-style-tabular mt-[var(--space-4)] block font-semibold leading-none tracking-tight',
-          isPrimary && withDamiat && 'text-[var(--color-brand-primary)]',
+          'max-[767px]:text-style-h4',
+          isProfit && withDamiat && 'text-[var(--color-brand-primary)]',
+          isBenefit && 'text-[var(--color-brand-primary)]',
           isPrimary && !withDamiat && 'text-[var(--color-danger-base)]',
           isNeutral && 'text-[var(--color-text-primary)]',
-          !isPrimary && !isNeutral && withDamiat && 'text-[var(--color-brand-primary)]',
+          isSaved && withDamiat && 'text-[var(--color-brand-primary)]',
           !isPrimary && !isNeutral && !withDamiat && 'text-[var(--color-danger-base)]',
         )}
       >
         {chip.value}
       </span>
       {chip.hint ? (
-        <span className="mt-[var(--space-4)] whitespace-nowrap text-style-body font-normal leading-snug text-[var(--color-text-muted)]">
+        <span className="mt-[var(--space-4)] text-style-body font-normal leading-snug text-[var(--color-text-muted)] max-[767px]:text-style-caption max-[767px]:whitespace-normal min-[1024px]:whitespace-nowrap">
           {chip.hint}
         </span>
       ) : null}
@@ -71,9 +81,22 @@ function SummaryChipCard({ chip, withDamiat }: { chip: SummaryChip; withDamiat: 
   );
 }
 
-function buildChips(data: DamiatCalculatorSummaryData, device1: boolean): SummaryChip[] {
+function buildChips(
+  data: DamiatCalculatorSummaryData,
+  device1: boolean,
+  seasonProfitRub: string | null,
+): SummaryChip[] {
+  const profitChip: SummaryChip = {
+    id: 'profit',
+    label: 'Прибыль за сезон',
+    value: seasonProfitRub ?? '—',
+    hint: seasonProfitRub ? 'продажи − потери − расходы' : undefined,
+    primary: true,
+  };
+
   if (device1) {
     return [
+      profitChip,
       {
         id: 'money',
         label: 'Выгода',
@@ -98,6 +121,7 @@ function buildChips(data: DamiatCalculatorSummaryData, device1: boolean): Summar
   }
 
   return [
+    profitChip,
     {
       id: 'money',
       label: 'Потеряно',
@@ -124,22 +148,26 @@ function buildChips(data: DamiatCalculatorSummaryData, device1: boolean): Summar
 export const DamiatCalculatorSummary: React.FC<DamiatCalculatorSummaryProps> = ({
   data,
   device1,
+  seasonProfitRub = null,
   hasVolume = false,
   className,
 }) => {
-  const chips = useMemo(() => (data ? buildChips(data, device1) : []), [data, device1]);
+  const chips = useMemo(
+    () => (data ? buildChips(data, device1, seasonProfitRub) : []),
+    [data, device1, seasonProfitRub],
+  );
 
   if (!hasVolume || !data) {
     return (
       <p className={cn('m-0 text-style-caption text-[var(--color-text-muted)]', className)}>
-        Заполните параметры урожая в панели слева — итоги появятся ниже
+        Заполните параметры урожая — итоги появятся ниже
       </p>
     );
   }
 
   return (
     <div className={cn('flex w-full min-w-0 flex-col', className)}>
-      <div className="flex items-stretch gap-[var(--space-8)] overflow-x-auto pb-[var(--space-2)] [-webkit-overflow-scrolling:touch] min-[1024px]:gap-[var(--grid-desktop-gutter)] min-[1024px]:overflow-visible">
+      <div className={BLOCK_CALCULATOR_SUMMARY_GRID_CLASS}>
         {chips.map((chip) => (
           <SummaryChipCard key={`${device1}-${chip.id}`} chip={chip} withDamiat={device1} />
         ))}

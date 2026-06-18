@@ -170,7 +170,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>((props, r
       <RadixSelect.Portal>
         <RadixSelect.Content
           className={cn(
-            'z-popover overflow-hidden rounded-default border border-[var(--color-border-base)]',
+            // Above modal overlay/content (--z-modal) when Select is used inside Dialog.
+            'z-[calc(var(--z-modal)+1)] overflow-hidden rounded-default border border-[var(--color-border-base)]',
             'bg-[var(--color-surface-1)] shadow-elevation-2',
             'animate-fade-in',
           )}

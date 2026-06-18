@@ -20,6 +20,16 @@ export default defineConfig({
     fs: {
       allow: [CORE_ROOT],
     },
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: false,
+      },
+      '/uploads': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: false,
+      },
+    },
   },
   preview: {
     host: '127.0.0.1',

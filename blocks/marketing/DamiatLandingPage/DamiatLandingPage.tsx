@@ -4,7 +4,6 @@ import './damiatLandingScroll.css';
 import './damiatLandingTypography.css';
 import { useScrollActivity } from '../../../hooks/useScrollActivity';
 import { BrandPhotoHeroSection } from '../../_shared/BrandPhotoHeroSection';
-import { DamiatBridgeSection } from '../../_shared/DamiatBridgeSection';
 import { MarketingAboveFold } from '../../_shared/MarketingAboveFold';
 import {
   ScrollDepthReveal,
@@ -31,7 +30,6 @@ import {
   type DamiatLandingHeroBackgroundKey,
 } from '../demo-assets/damiatLandingHeroBackgrounds';
 import { DamiatGasOscilloscope } from '../demo-assets/DamiatGasOscilloscope';
-import { damiatBridgeImage, damiatBridgePhrase } from '../damiatBridgeContent';
 
 export type DamiatLandingHeroBackgrounds = typeof damiatLandingHeroBackgrounds;
 
@@ -259,14 +257,6 @@ export const DamiatLandingScrollBody: React.FC<DamiatLandingScrollBodyProps> = (
           <TrustBlock {...trust} />
           <PartnersBlock {...partners} />
         </LandingSectionReveal>
-      </div>
-
-      <div>
-        <DamiatBridgeSection
-          imageSrc={damiatBridgeImage}
-          phrase={damiatBridgePhrase}
-          grain={!lean}
-        />
       </div>
 
       <BrandPhotoHeroSection

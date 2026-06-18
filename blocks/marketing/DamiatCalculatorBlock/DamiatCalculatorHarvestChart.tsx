@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { cn } from '../../../components/primitives/_shared';
-import { buildDynamicsPageTabLabels, DYNAMICS_MONTHS_PER_PAGE } from './calculatorConfig';
+import { useBreakpoint, useMinBreakpoint } from '../../../hooks/useBreakpoint';
+import { BLOCK_CALCULATOR_CHART_SCROLL_CLASS } from '../../_shared/blockLayout';
+import {
+  buildDynamicsPageTabLabels,
+  DYNAMICS_MONTHS_PER_PAGE,
+  DYNAMICS_MONTHS_PER_PAGE_MOBILE,
+} from './calculatorConfig';
 import { Tab, TabList, Tabs } from '../../../components/primitives/Tab';
 import type { ChartSeriesData, ScenarioBreakdown } from './calculatorEngine';
 import { formatRubCompact, formatTonsCompact } from './calculatorEngine';
@@ -17,9 +23,11 @@ import {
   CALC_CHART_PAD,
   CALC_FORECAST_X_OFFSET,
   CALC_LABEL_COL_WIDTH,
+  CALC_LABEL_COL_WIDTH_MOBILE,
   CALC_LEGEND_SWATCH_SIZE,
   CALC_METRIC_ROW_HEIGHT,
   CALC_METRIC_ROW_HEIGHT_STACKED,
+  CALC_MONTH_COL_MIN_WIDTH,
   CALC_MONTH_ROW_HEIGHT,
   CALC_PRICE_BAR_MAX_WIDTH,
   CALC_SLOT_VIEW_WIDTH,
@@ -46,9 +54,37 @@ const LEGEND = [
   { key: 'loss', label: 'Потери', fill: 'var(--color-danger-base)' },
 ] as const;
 
+function ChartHeaderLegend({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-[var(--space-8)] gap-y-[var(--space-4)] text-style-caption text-[var(--color-text-secondary)]',
+        className,
+      )}
+    >
+      {LEGEND.map((item) => (
+        <span key={item.key} className="flex items-center gap-[var(--space-4)] whitespace-nowrap">
+          <span
+            className="inline-block rounded-[var(--radius-2)]"
+            style={{
+              width: CALC_LEGEND_SWATCH_SIZE,
+              height: CALC_LEGEND_SWATCH_SIZE,
+              background: item.fill,
+            }}
+            aria-hidden
+          />
+          {item.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 type RowDef = {
   key: string;
   label: string;
+  /** Короткая подпись для узкой колонки на мобилке */
+  mobileLabel?: string;
   labelTitle?: string;
   format: (m: ScenarioBreakdown['months'][0]) => string;
   tone?: 'loss' | 'result' | 'stock';
@@ -247,20 +283,25 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
 }) => {
   const salesOverflowTons = scheduleValidation?.salesOverflowTons ?? 0;
   const [page, setPage] = useState(0);
+  const breakpoint = useBreakpoint();
+  const isDesktop = useMinBreakpoint('desktop');
+  const isMobile = breakpoint === 'mobile';
+
+  const monthsPerPage = isMobile ? DYNAMICS_MONTHS_PER_PAGE_MOBILE : DYNAMICS_MONTHS_PER_PAGE;
 
   const monthCount = series?.labels.length ?? 0;
-  const pageCount = Math.max(1, Math.ceil(monthCount / DYNAMICS_MONTHS_PER_PAGE));
+  const pageCount = Math.max(1, Math.ceil(monthCount / monthsPerPage));
 
   useEffect(() => {
     setPage(0);
-  }, [series, scenarioWithout, scenarioWith]);
+  }, [series, scenarioWithout, scenarioWith, monthsPerPage]);
 
   useEffect(() => {
     if (page > pageCount - 1) setPage(Math.max(0, pageCount - 1));
   }, [page, pageCount]);
 
-  const sliceStart = page * DYNAMICS_MONTHS_PER_PAGE;
-  const sliceEnd = Math.min(sliceStart + DYNAMICS_MONTHS_PER_PAGE, monthCount);
+  const sliceStart = page * monthsPerPage;
+  const sliceEnd = Math.min(sliceStart + monthsPerPage, monthCount);
 
   const pageSeries = useMemo(
     () => (series && monthCount > 0 ? sliceSeries(series, sliceStart, sliceEnd) : null),
@@ -278,8 +319,8 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
   );
 
   const pageTabLabels = useMemo(
-    () => (series?.labels ? buildDynamicsPageTabLabels(series.labels) : []),
-    [series?.labels],
+    () => (series?.labels ? buildDynamicsPageTabLabels(series.labels, monthsPerPage) : []),
+    [series?.labels, monthsPerPage],
   );
 
   const activePageTabLabel = pageTabLabels[page] ?? '';
@@ -299,6 +340,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
       {
         key: 'price',
         label: 'Цена ₽/т',
+        mobileLabel: 'Цена',
         labelTitle: 'Прогноз продаж за месяц. На графике шкала цены — ₽/кг.',
         format: (m) =>
           m.priceForecast >= 1000
@@ -308,6 +350,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
       {
         key: 'loss',
         label: 'Потери мес.',
+        mobileLabel: 'Потери',
         labelTitle: `Потери за месяц, сценарий ${lossLegend}`,
         format: (m) => `${formatTonsCompact(m.lossTons)} · ${formatRubCompact(m.lossRub)}`,
         tone: 'loss',
@@ -316,6 +359,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
       {
         key: 'cum-r',
         label: 'Σ потерь ₽',
+        mobileLabel: 'Σ ₽',
         labelTitle: 'Накопительные потери в ₽ с начала сезона (не сумма столбцов на экране)',
         format: (m) => formatRubCompact(m.cumLossRub),
         tone: 'loss',
@@ -329,6 +373,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
       {
         key: 'cum-t',
         label: 'Σ потерь т',
+        mobileLabel: 'Σ т',
         labelTitle: 'Накопительные потери в тоннах с начала сезона',
         format: (m) => formatTonsCompact(m.cumLossTons),
         tone: 'loss',
@@ -341,6 +386,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
     () => ({
       key: 'result',
       label: 'Итог мес.',
+      mobileLabel: 'Итог',
       labelTitle: 'Выручка от продаж − потери − расходы на хранение и DAMIAT',
       format: (m) => formatRubCompact(Math.max(0, m.monthResult)),
       tone: 'result',
@@ -353,6 +399,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
       {
         key: 'sales',
         label: 'Продажи, т',
+        mobileLabel: 'Продажи',
         labelTitle: 'Плановые продажи урожая за месяц (один план для обоих сценариев)',
         format: () => '',
         editable: 'sales',
@@ -360,6 +407,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
       {
         key: 'opex',
         label: 'Расходы, ₽',
+        mobileLabel: 'Расходы',
         labelTitle: 'Операционные расходы: хранение, логистика и прочее',
         format: () => '',
         editable: 'opex',
@@ -367,6 +415,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
       {
         key: 'stock',
         label: 'Остаток, т',
+        mobileLabel: 'Остаток',
         labelTitle: `Остаток на конец месяца, сценарий ${lossLegend}`,
         format: (m) => formatTonsCompact(Math.max(0, m.stockEnd)),
         tone: 'stock',
@@ -388,12 +437,21 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
     scenarioWith &&
     activeScenario;
   const monthColCount = geometry?.bars.length ?? 0;
+  const labelColWidth = isDesktop ? CALC_LABEL_COL_WIDTH : CALC_LABEL_COL_WIDTH_MOBILE;
 
   const gridMonthCols =
     monthColCount > 0
-      ? `repeat(${monthColCount}, minmax(0, 1fr))`
+      ? isDesktop
+        ? `repeat(${monthColCount}, minmax(0, 1fr))`
+        : isMobile
+          ? `repeat(${monthColCount}, minmax(0, 1fr))`
+          : `repeat(${monthColCount}, minmax(${CALC_MONTH_COL_MIN_WIDTH}px, 1fr))`
       : '';
-  const gridCols = monthColCount > 0 ? `${CALC_LABEL_COL_WIDTH}px ${gridMonthCols}` : `${CALC_LABEL_COL_WIDTH}px`;
+  const gridCols = monthColCount > 0 ? `${labelColWidth}px ${gridMonthCols}` : `${labelColWidth}px`;
+  const chartScrollMinWidth =
+    !isDesktop && !isMobile && monthColCount > 0
+      ? labelColWidth + monthColCount * CALC_MONTH_COL_MIN_WIDTH
+      : undefined;
 
   const metricRowHeights = visibleRows.map((row) => `${metricRowHeight(row)}px`).join(' ');
 
@@ -415,37 +473,75 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-start justify-between gap-[var(--space-section-stack-m)] pb-[var(--space-section-content-m)]">
-        <div className="flex min-w-0 flex-col gap-[var(--space-8)]">
-          <div className="flex min-w-0 flex-wrap items-center gap-[var(--space-12)]">
-            <h3 className="m-0 shrink-0 text-style-h4 text-[var(--color-text-primary)]">Динамика по месяцам</h3>
-            {hasData && pageTabLabels.length > 1 ? (
-              <Tabs
-                value={String(page)}
-                onValueChange={(v) => setPage(Number(v))}
-                size="md"
-                appearance="brand"
+      <div
+        className={cn(
+          'grid gap-y-[var(--space-6)] gap-x-[var(--space-12)] pb-[var(--space-12)]',
+          '[grid-template-areas:"head"_"scenario"_"legend"]',
+          hasData &&
+            'min-[1280px]:grid-cols-[auto_auto_1fr] min-[1280px]:[grid-template-areas:"title_tabs_legend"_"scenario_scenario_scenario"]',
+        )}
+      >
+        <div
+          className={cn(
+            '[grid-area:head] flex min-w-0 gap-[var(--space-12)]',
+            isMobile
+              ? 'max-[767px]:flex-col max-[767px]:items-stretch max-[767px]:gap-[var(--space-6)]'
+              : 'items-center',
+            hasData && 'min-[1280px]:contents',
+          )}
+        >
+          <h3
+            className={cn(
+              'm-0 shrink-0 text-style-h4 text-[var(--color-text-primary)]',
+              hasData && 'min-[1280px]:[grid-area:title]',
+            )}
+          >
+            Динамика по месяцам
+          </h3>
+          {hasData && pageTabLabels.length > 1 ? (
+            <Tabs
+              value={String(page)}
+              onValueChange={(v) => setPage(Number(v))}
+              size={isMobile ? 'sm' : 'md'}
+              appearance="brand"
+              className={cn(
+                isMobile && 'max-[767px]:w-full max-[767px]:min-w-0',
+                hasData && 'min-[1280px]:[grid-area:tabs] min-[1280px]:min-w-0',
+              )}
+            >
+              <TabList
+                className={cn(
+                  'flex w-full flex-wrap gap-[var(--space-3)] min-[768px]:w-auto',
+                  isMobile &&
+                    'max-[767px]:grid max-[767px]:w-full max-[767px]:grid-cols-2 max-[767px]:gap-[var(--space-4)]',
+                )}
               >
-                <TabList className="flex flex-wrap gap-[var(--space-4)]">
-                  {pageTabLabels.map((label, i) => (
-                    <Tab
-                      key={label}
-                      value={String(i)}
-                      showLeftIcon={false}
-                      showRightIcon={false}
-                      showBadge={false}
-                    >
-                      {label}
-                    </Tab>
-                  ))}
-                </TabList>
-              </Tabs>
-            ) : null}
-          </div>
-          {hasData ? (
+                {pageTabLabels.map((label, i) => (
+                  <Tab
+                    key={label}
+                    value={String(i)}
+                    showLeftIcon={false}
+                    showRightIcon={false}
+                    showBadge={false}
+                    className={cn(
+                      'rounded-[var(--radius-pill)]',
+                      isMobile &&
+                        'max-[767px]:flex max-[767px]:h-auto max-[767px]:min-h-[var(--space-40)] max-[767px]:w-full max-[767px]:min-w-0 max-[767px]:justify-center max-[767px]:rounded-[var(--radius-default)] max-[767px]:px-[var(--space-4)] max-[767px]:py-[var(--space-3)] max-[767px]:text-center max-[767px]:leading-snug max-[767px]:whitespace-normal',
+                    )}
+                  >
+                    {label}
+                  </Tab>
+                ))}
+              </TabList>
+            </Tabs>
+          ) : null}
+        </div>
+
+        {hasData ? (
+          <>
             <span
               className={cn(
-                'text-style-caption font-medium leading-snug',
+                '[grid-area:scenario] text-style-caption font-medium leading-snug',
                 withGenerator
                   ? 'text-[var(--color-brand-primary)]'
                   : 'text-[var(--color-danger-base)]',
@@ -453,26 +549,8 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
             >
               {withGenerator ? 'Сценарий хранения с DAMIAT' : 'Сценарий убытков без DAMIAT'}
             </span>
-          ) : null}
-        </div>
-        {hasData ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-[var(--space-10)] gap-y-[var(--space-6)] text-style-body-sm text-[var(--color-text-secondary)]">
-            {LEGEND.map((item) => (
-              <span key={item.key} className="flex items-center gap-[var(--space-4)] whitespace-nowrap">
-                <span
-                  className="inline-block rounded-[var(--radius-2)]"
-                  style={{
-                    width: CALC_LEGEND_SWATCH_SIZE,
-                    height: CALC_LEGEND_SWATCH_SIZE,
-                    background: item.fill,
-                    opacity: 1,
-                  }}
-                  aria-hidden
-                />
-                {item.label}
-              </span>
-            ))}
-          </div>
+            <ChartHeaderLegend className="[grid-area:legend] min-[1280px]:justify-self-end" />
+          </>
         ) : null}
       </div>
 
@@ -481,16 +559,18 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
           Укажите площадь и урожайность
         </div>
       ) : (
-        <div className="pt-[var(--space-section-content-m)]">
-          <div
-            className="grid w-full min-w-0 gap-x-0"
-            style={{
-              gridTemplateColumns: gridCols,
-              gridTemplateRows: `${CALC_CHART_HEIGHT}px ${CALC_MONTH_ROW_HEIGHT}px ${metricRowHeights}`,
-            }}
-            role="grid"
-            aria-label={`Динамика: ${activePageTabLabel}`}
-          >
+        <div className="pt-[var(--space-8)]">
+          <div className={BLOCK_CALCULATOR_CHART_SCROLL_CLASS}>
+            <div
+              className="grid w-full min-w-0 min-[1024px]:w-full"
+              style={{
+                minWidth: chartScrollMinWidth,
+                gridTemplateColumns: gridCols,
+                gridTemplateRows: `${CALC_CHART_HEIGHT}px ${CALC_MONTH_ROW_HEIGHT}px ${metricRowHeights}`,
+              }}
+              role="grid"
+              aria-label={`Динамика: ${activePageTabLabel}`}
+            >
             {/* Шкала Y + подписи таблицы — один столбец */}
             <div
               className="relative shrink-0 overflow-hidden border-r border-b border-[var(--color-border-base)] pr-[var(--space-4)]"
@@ -551,6 +631,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
                 key={`hdr-${b.label}`}
                 className={cn(
                   'flex items-center justify-center overflow-hidden text-ellipsis whitespace-nowrap px-[var(--space-2)] text-style-caption font-semibold leading-none text-[var(--color-text-primary)]',
+                  isMobile && 'max-[767px]:px-[var(--space-4)] max-[767px]:text-style-body-sm',
                   i < monthColCount - 1 && 'border-r border-[var(--color-border-base)]',
                 )}
                 style={{
@@ -571,7 +652,12 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
               return (
               <React.Fragment key={row.key}>
                 <div
-                  className="flex items-center whitespace-nowrap border-t border-r border-[var(--color-border-base)] pl-[var(--space-4)] pr-[var(--space-6)] text-style-body-sm font-medium leading-none text-[var(--color-text-secondary)]"
+                  className={cn(
+                    'flex items-center border-t border-r border-[var(--color-border-base)] pl-[var(--space-4)] pr-[var(--space-4)] text-style-body-sm font-medium leading-none text-[var(--color-text-secondary)]',
+                    isMobile
+                      ? 'max-[767px]:overflow-hidden max-[767px]:text-style-caption max-[767px]:leading-snug'
+                      : 'whitespace-nowrap pr-[var(--space-6)]',
+                  )}
                   style={{
                     gridRow: rowIndex + 3,
                     gridColumn: 1,
@@ -579,9 +665,9 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
                     minHeight: rowHeight,
                     maxHeight: rowHeight,
                   }}
-                  title={row.labelTitle}
+                  title={row.labelTitle ?? row.label}
                 >
-                  {row.label}
+                  {isMobile && row.mobileLabel ? row.mobileLabel : row.label}
                 </div>
                 {pageMonths.map((m, i) => {
                   const globalMonthIndex = sliceStart + i;
@@ -590,6 +676,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
                     key={`${row.key}-${m.label}`}
                     className={cn(
                       'text-style-tabular flex min-w-0 items-center justify-center overflow-hidden border-t border-[var(--color-border-base)] px-[var(--space-1)] text-center text-style-body-sm leading-none',
+                      isMobile && 'max-[767px]:px-[var(--space-2)] max-[767px]:text-style-body-sm',
                       i < monthColCount - 1 && 'border-r border-[var(--color-border-base)]',
                       row.tone === 'loss' && 'text-[var(--color-danger-base)]',
                       row.tone === 'result' && 'font-semibold text-[var(--color-brand-primary)]',
@@ -621,9 +708,21 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
                         onChange={onOpexCellChange}
                       />
                     ) : row.stackedCell ? (
-                      <div className="flex flex-col items-center justify-center gap-[var(--space-2)] leading-tight">
+                      <div
+                        className={cn(
+                          'flex flex-col items-center justify-center gap-[var(--space-2)] leading-tight',
+                          isMobile && 'max-[767px]:text-style-body-sm',
+                        )}
+                      >
                         <span>{formatTonsCompact(m.lossTons)}</span>
-                        <span className="text-style-caption font-normal">{formatRubCompact(m.lossRub)}</span>
+                        <span
+                          className={cn(
+                            'text-style-caption font-normal',
+                            isMobile && 'max-[767px]:text-style-body-sm',
+                          )}
+                        >
+                          {formatRubCompact(m.lossRub)}
+                        </span>
                       </div>
                     ) : (
                       row.format(m)
@@ -634,6 +733,7 @@ export const DamiatCalculatorHarvestChart: React.FC<DamiatCalculatorHarvestChart
               </React.Fragment>
             );
             })}
+            </div>
           </div>
         </div>
       )}

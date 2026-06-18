@@ -11,6 +11,7 @@ import {
   ADMIN_EDITOR_NAV_LIST_CLASS,
   ADMIN_EDITOR_NAV_STICKY_CLASS,
   ADMIN_EDITOR_SPLIT_CLASS,
+  ADMIN_FORM_FIELD_CLASS,
   ADMIN_FORM_FIELD_LABEL_CLASS,
   ADMIN_FORM_SECTION_TITLE_CLASS,
   ADMIN_FORM_STACK_CLASS,
@@ -45,6 +46,7 @@ export type {
   AdminStatPair,
   AdminUserRecord,
 } from './AdminContentEditor.types';
+import { normalizeContentDraft } from './AdminContentEditor.types';
 
 export interface AdminContentEditorBlockProps {
   draft: AdminContentDraft;
@@ -53,6 +55,7 @@ export interface AdminContentEditorBlockProps {
   onSave: (draft: AdminContentDraft) => void;
   onPublish: (draft: AdminContentDraft) => void;
   onDelete: (id: string) => void;
+  saveDisabled?: boolean;
   className?: string;
 }
 
@@ -114,7 +117,7 @@ function GeneralSection({
   return (
     <div className={ADMIN_FORM_STACK_CLASS}>
       <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Основное</h3>
-      <div>
+      <div className={ADMIN_FORM_FIELD_CLASS}>
         <FieldLabel htmlFor={titleId}>Название в списке</FieldLabel>
         <Input
           id={titleId}
@@ -131,7 +134,7 @@ function GeneralSection({
           }
         />
       </div>
-      <div>
+      <div className={ADMIN_FORM_FIELD_CLASS}>
         <FieldLabel htmlFor={slugId}>Slug / ID</FieldLabel>
         <Input
           id={slugId}
@@ -148,7 +151,7 @@ function GeneralSection({
           }
         />
       </div>
-      <div>
+      <div className={ADMIN_FORM_FIELD_CLASS}>
         <FieldLabel htmlFor={seoId}>SEO-заголовок</FieldLabel>
         <Input
           id={seoId}
@@ -165,7 +168,7 @@ function GeneralSection({
           }
         />
       </div>
-      <div>
+      <div className={ADMIN_FORM_FIELD_CLASS}>
         <FieldLabel htmlFor={statusId}>Статус</FieldLabel>
         <Select
           size="lg"
@@ -257,7 +260,7 @@ function CaseHeroSection({ draft, onChange }: { draft: AdminCaseDraft; onChange:
   return (
     <div className={ADMIN_FORM_STACK_CLASS}>
       <h3 className={ADMIN_FORM_SECTION_TITLE_CLASS}>Hero</h3>
-      <div>
+      <div className={ADMIN_FORM_FIELD_CLASS}>
         <FieldLabel htmlFor="hero-breadcrumbs">Хлебные крошки (через запятую)</FieldLabel>
         <Input
           id="hero-breadcrumbs"
@@ -274,7 +277,7 @@ function CaseHeroSection({ draft, onChange }: { draft: AdminCaseDraft; onChange:
           }
         />
       </div>
-      <div>
+      <div className={ADMIN_FORM_FIELD_CLASS}>
         <FieldLabel htmlFor="hero-title">Заголовок</FieldLabel>
         <Textarea
           id="hero-title"
@@ -284,7 +287,7 @@ function CaseHeroSection({ draft, onChange }: { draft: AdminCaseDraft; onChange:
           onChange={(event) => onChange(updateCase(draft, { heroTitle: event.target.value }))}
         />
       </div>
-      <div>
+      <div className={ADMIN_FORM_FIELD_CLASS}>
         <FieldLabel htmlFor="hero-subtitle">Подзаголовок</FieldLabel>
         <Input
           id="hero-subtitle"
@@ -654,11 +657,13 @@ function PublishSection({
   onSave,
   onPublish,
   onDelete,
+  saveDisabled,
 }: {
   draft: AdminContentDraft;
   onSave: (draft: AdminContentDraft) => void;
   onPublish: (draft: AdminContentDraft) => void;
   onDelete: (id: string) => void;
+  saveDisabled?: boolean;
 }) {
   return (
     <div className={ADMIN_FORM_STACK_CLASS}>
@@ -667,13 +672,18 @@ function PublishSection({
         Сохраните черновик или опубликуйте запись. В Storybook действия имитируются локально.
       </p>
       <div className={ADMIN_REPEATABLE_ACTIONS_CLASS}>
-        <Button appearance="base" size="md" onClick={() => onSave(draft)}>
+        <Button appearance="base" size="md" disabled={saveDisabled} onClick={() => onSave(draft)}>
           Сохранить
         </Button>
-        <Button appearance="brand" size="md" onClick={() => onPublish({ ...draft, status: 'published' })}>
+        <Button
+          appearance="brand"
+          size="md"
+          disabled={saveDisabled}
+          onClick={() => onPublish({ ...draft, status: 'published' })}
+        >
           Опубликовать
         </Button>
-        <Button appearance="danger" size="md" onClick={() => onDelete(draft.id)}>
+        <Button appearance="danger" size="md" disabled={saveDisabled} onClick={() => onDelete(draft.id)}>
           Удалить
         </Button>
       </div>
@@ -682,14 +692,16 @@ function PublishSection({
 }
 
 export const AdminContentEditorBlock: React.FC<AdminContentEditorBlockProps> = ({
-  draft,
+  draft: draftProp,
   onChange,
   onBack,
   onSave,
   onPublish,
   onDelete,
+  saveDisabled,
   className,
 }) => {
+  const draft = useMemo(() => normalizeContentDraft(draftProp), [draftProp]);
   const sections = useMemo(
     () => (draft.kind === 'case' ? CASE_SECTIONS : EVENT_SECTIONS),
     [draft.kind],
@@ -741,10 +753,37 @@ export const AdminContentEditorBlock: React.FC<AdminContentEditorBlockProps> = (
       }
     }
     if (activeSection === 'publish') {
-      return <PublishSection draft={draft} onSave={onSave} onPublish={onPublish} onDelete={onDelete} />;
+      return (
+        <PublishSection
+          draft={draft}
+          onSave={onSave}
+          onPublish={onPublish}
+          onDelete={onDelete}
+          saveDisabled={saveDisabled}
+        />
+      );
     }
     return null;
   })();
+
+  const panelWithSave =
+    activeSection === 'publish' ? (
+      panel
+    ) : (
+      <div className="flex flex-col gap-[var(--space-section-content-m)]">
+        {panel}
+        <div className={ADMIN_REPEATABLE_ACTIONS_CLASS}>
+          <Button
+            appearance="base"
+            size="md"
+            disabled={saveDisabled}
+            onClick={() => onSave(draft)}
+          >
+            Сохранить
+          </Button>
+        </div>
+      </div>
+    );
 
   return (
     <section className={cn('flex w-full min-w-0 flex-col gap-[var(--space-section-content-m)]', className)} aria-label="Редактор контента">
@@ -777,7 +816,7 @@ export const AdminContentEditorBlock: React.FC<AdminContentEditorBlockProps> = (
             ))}
           </ul>
         </nav>
-        <div className={ADMIN_EDITOR_FORM_PANEL_CLASS}>{panel}</div>
+        <div className={ADMIN_EDITOR_FORM_PANEL_CLASS}>{panelWithSave}</div>
       </div>
     </section>
   );

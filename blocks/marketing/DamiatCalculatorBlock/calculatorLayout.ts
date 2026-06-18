@@ -5,6 +5,10 @@
 export const CALC_CHART_HEIGHT = 250;
 /** Label column: Y-axis ticks + metric row labels */
 export const CALC_LABEL_COL_WIDTH = 104;
+/** Narrower label column on mobile for chart scroll viewport */
+export const CALC_LABEL_COL_WIDTH_MOBILE = 96;
+/** Minimum month column width when chart/table scrolls horizontally */
+export const CALC_MONTH_COL_MIN_WIDTH = 68;
 export const CALC_METRIC_ROW_HEIGHT = 36;
 /** Две строки в ячейке (потери мес.: т + ₽) */
 export const CALC_METRIC_ROW_HEIGHT_STACKED = 44;

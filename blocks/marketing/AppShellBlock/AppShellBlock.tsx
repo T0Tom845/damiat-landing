@@ -16,6 +16,8 @@ import {
   APP_SHELL_SIDEBAR_NAV_CLASS,
   APP_SHELL_TOPBAR_CLASS,
   APP_SHELL_TOPBAR_CONTEXT_CLASS,
+  APP_SHELL_TOPBAR_ACTIONS_CLASS,
+  APP_SHELL_TOPBAR_LOGOUT_CLASS,
   APP_SHELL_TOPBAR_USER_CLASS,
 } from '../../_shared/blockLayout';
 import { SectionShell } from '../../_shared/SectionShell';
@@ -69,6 +71,8 @@ export const AppShellBlock: React.FC<AppShellBlockProps> = ({
   nav,
   activeId,
   onNavigate,
+  onLogout,
+  logoutLabel = 'Выйти',
   children,
   className,
 }) => (
@@ -92,7 +96,14 @@ export const AppShellBlock: React.FC<AppShellBlockProps> = ({
     <div className={APP_SHELL_MAIN_WRAP_CLASS}>
       <header className={APP_SHELL_TOPBAR_CLASS}>
         <h1 className={APP_SHELL_TOPBAR_CONTEXT_CLASS}>{storageLabel}</h1>
-        <span className={APP_SHELL_TOPBAR_USER_CLASS}>{userLabel}</span>
+        <div className={APP_SHELL_TOPBAR_ACTIONS_CLASS}>
+          <span className={APP_SHELL_TOPBAR_USER_CLASS}>{userLabel}</span>
+          {onLogout ? (
+            <button type="button" className={APP_SHELL_TOPBAR_LOGOUT_CLASS} onClick={onLogout}>
+              {logoutLabel}
+            </button>
+          ) : null}
+        </div>
       </header>
 
       <nav className={APP_SHELL_MOBILE_NAV_CLASS} aria-label="Mobile navigation">

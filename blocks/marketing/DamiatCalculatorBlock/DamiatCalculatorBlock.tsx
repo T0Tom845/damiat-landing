@@ -26,6 +26,12 @@ import { STORAGE_MONTHS } from './calculatorConfig';
 import { DamiatCalculatorForm } from './DamiatCalculatorForm';
 import { DamiatCalculatorHarvestChart } from './DamiatCalculatorHarvestChart';
 import { DamiatCalculatorSummary } from './DamiatCalculatorSummary';
+import {
+  buildCalculatorShareUrl,
+  CALCULATOR_HASH_ANCHOR,
+  copyTextToClipboard,
+  parseCalculatorShareParams,
+} from './calculatorShare';
 import type {
   DamiatCalculatorBlockProps,
   DamiatCalculatorFormValues,
@@ -48,6 +54,26 @@ const INITIAL_VALUES: DamiatCalculatorFormValues = {
   opexRubByMonth: emptyOpexStrings(),
   salesPlanMode: 'uniform',
 };
+
+function buildInitialValues(
+  defaultValues?: Partial<DamiatCalculatorFormValues>,
+): DamiatCalculatorFormValues {
+  const fromUrl =
+    typeof window !== 'undefined' ? parseCalculatorShareParams(window.location.hash) : null;
+
+  return {
+    ...INITIAL_VALUES,
+    ...defaultValues,
+    ...fromUrl,
+    salesTonsByMonth:
+      fromUrl?.salesTonsByMonth ??
+      defaultValues?.salesTonsByMonth ??
+      INITIAL_VALUES.salesTonsByMonth,
+    opexRubByMonth:
+      fromUrl?.opexRubByMonth ?? defaultValues?.opexRubByMonth ?? INITIAL_VALUES.opexRubByMonth,
+    salesPlanMode: fromUrl?.salesPlanMode ?? defaultValues?.salesPlanMode ?? INITIAL_VALUES.salesPlanMode,
+  };
+}
 
 function buildSummaryData(
   result: NonNullable<ReturnType<typeof computeFullResult>>,
@@ -102,14 +128,22 @@ export const DamiatCalculatorBlock: React.FC<DamiatCalculatorBlockProps> = ({
   className,
 }) => {
   const { crop: activeCrop } = useCalculatorCropData(priceApiUrl);
-  const [values, setValues] = useState<DamiatCalculatorFormValues>(() => ({
-    ...INITIAL_VALUES,
-    ...defaultValues,
-    salesTonsByMonth: defaultValues?.salesTonsByMonth ?? INITIAL_VALUES.salesTonsByMonth,
-    opexRubByMonth: defaultValues?.opexRubByMonth ?? INITIAL_VALUES.opexRubByMonth,
-    salesPlanMode: defaultValues?.salesPlanMode ?? INITIAL_VALUES.salesPlanMode,
-  }));
+  const [values, setValues] = useState<DamiatCalculatorFormValues>(() => buildInitialValues(defaultValues));
   const prevVolumeTonsRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, '');
+    if (!hash.startsWith(CALCULATOR_HASH_ANCHOR)) return;
+
+    const scrollTarget = document.getElementById(CALCULATOR_HASH_ANCHOR);
+    if (!scrollTarget) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const volumeTons = useMemo(() => {
     const ha = Number(values.hectares) || 0;
@@ -225,6 +259,11 @@ export const DamiatCalculatorBlock: React.FC<DamiatCalculatorBlockProps> = ({
     }));
   }, [volumeTons]);
 
+  const onShareCalculation = useCallback(async () => {
+    const url = buildCalculatorShareUrl(values);
+    return copyTextToClipboard(url);
+  }, [values]);
+
   return (
     <SectionShell recipe="section.calculator" appearance="base" className={className} aria-label="DAMIAT calculator">
       <BlockSectionHeader title={title} subtitle={subtitle} />
@@ -240,8 +279,8 @@ export const DamiatCalculatorBlock: React.FC<DamiatCalculatorBlockProps> = ({
               onValuesChange={setValues}
               devicesTitle={devicesTitle}
               onDeviceChange={(device1) => setValues((v) => ({ ...v, device1 }))}
-              seasonProfitRub={seasonProfitRub}
               onResetUniformSales={onResetUniformSales}
+              onShareCalculation={onShareCalculation}
             />
 
             <div className="flex min-h-full min-w-0 flex-col">
@@ -259,15 +298,16 @@ export const DamiatCalculatorBlock: React.FC<DamiatCalculatorBlockProps> = ({
                 onSalesCellCommit={onSalesCellCommit}
                 onOpexCellChange={onOpexCellChange}
               />
-
-              <DamiatCalculatorSummary
-                className="mt-auto shrink-0 pt-[var(--space-section-stack-m)]"
-                data={summaryData}
-                device1={values.device1}
-                hasVolume={volumeTons > 0}
-              />
             </div>
           </div>
+
+          <DamiatCalculatorSummary
+            className="pt-[var(--space-section-content-l)]"
+            data={summaryData}
+            device1={values.device1}
+            seasonProfitRub={seasonProfitRub}
+            hasVolume={volumeTons > 0}
+          />
         </div>
       </div>
     </SectionShell>

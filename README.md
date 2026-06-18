@@ -148,10 +148,17 @@ import { DamiatLandingPage } from '@ai-ds/core/blocks/DamiatLandingPage';
 import { buildDamiatLandingProps } from './blocks/marketing/damiatLandingIntegrations';
 ```
 
+- **Local dev (API + frontend):** [docs/DAMIAT-dev-setup.md](./docs/DAMIAT-dev-setup.md)
 - **Storybook:** `Screens / DAMIAT Product Landing` — Desktop, Tablet, Mobile viewports
 - **Fixtures:** `blocks/marketing/damiatLandingFixtures.ts`
 - **Handoff guide:** [docs/DAMIAT-landing-handoff.md](./docs/DAMIAT-landing-handoff.md)
-- **Consumer app (Vite):** `templates/damiat-consumer-app/` — `npm ci && npm run dev`
+
+Quick start (two terminals after first-time setup):
+
+```bash
+npm run damiat:api:dev   # :3001
+npm run damiat:dev       # http://127.0.0.1:5175
+```
 
 ## Playground (Storybook)
 

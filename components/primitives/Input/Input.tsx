@@ -39,9 +39,15 @@ const SpinButton: React.FC<{
 const rules = (contract.variantRules || []) as unknown as VR[];
 
 const SIZE_CLASSES: Record<InputSize, string> = {
-  sm: 'px-[var(--space-button-x-sm)] py-[var(--space-button-y-sm)] min-h-[var(--space-28)] max-h-[var(--space-28)] min-w-[var(--space-container-compact-min)] gap-[var(--space-button-gap-sm)] text-style-caption rounded-[var(--radius-default)] [--icon-size:20px]',
-  md: 'px-[var(--space-button-x-md)] py-[var(--space-button-y-md)] min-h-[var(--space-36)] max-h-[var(--space-36)] min-w-[var(--space-container-content-min)] gap-[var(--space-button-gap-md)] text-style-body rounded-[var(--radius-default)] [--icon-size:20px]',
-  lg: 'px-[var(--space-button-x-lg)] py-[var(--space-button-y-lg)] min-h-[var(--space-40)] max-h-[var(--space-40)] min-w-[var(--space-container-content-min)] gap-[var(--space-button-gap-lg)] text-style-body-lg rounded-[var(--radius-default)] [--icon-size:24px]',
+  sm: 'py-[var(--space-button-y-sm)] min-h-[var(--space-28)] max-h-[var(--space-28)] min-w-[var(--space-container-compact-min)] gap-[var(--space-button-gap-sm)] text-style-caption rounded-[var(--radius-default)] [--icon-size:20px]',
+  md: 'py-[var(--space-button-y-md)] min-h-[var(--space-36)] max-h-[var(--space-36)] min-w-[var(--space-container-content-min)] gap-[var(--space-button-gap-md)] text-style-body rounded-[var(--radius-default)] [--icon-size:20px]',
+  lg: 'py-[var(--space-button-y-lg)] min-h-[var(--space-40)] max-h-[var(--space-40)] min-w-[var(--space-container-content-min)] gap-[var(--space-button-gap-lg)] text-style-body-lg rounded-[var(--radius-default)] [--icon-size:24px]',
+};
+
+const INSET_X_CLASSES: Record<InputSize, string> = {
+  sm: 'px-[var(--space-button-x-sm)]',
+  md: 'px-[var(--space-button-x-md)]',
+  lg: 'px-[var(--space-button-x-lg)]',
 };
 
 export const Input = React.forwardRef<HTMLDivElement, InputProps>((props, ref) => {
@@ -119,6 +125,15 @@ export const Input = React.forwardRef<HTMLDivElement, InputProps>((props, ref) =
   const hasFilled = value.length > 0;
   const clearEnabled = showClearButton && hasFilled && !disabled && !readOnly;
   const isNumber = type === 'number';
+  const hasSideChrome =
+    showIconLeft1 ||
+    showIconLeft2 ||
+    showIconRight1 ||
+    showIconRight2 ||
+    showBadge ||
+    showTagRow ||
+    clearEnabled ||
+    isNumber;
 
   const incrementValue = useCallback(() => {
     const el = inputRef.current;
@@ -189,6 +204,7 @@ export const Input = React.forwardRef<HTMLDivElement, InputProps>((props, ref) =
       className={cn(
         'group transition-colors duration-150 font-base box-border flex flex-row justify-center items-center border-solid border-[var(--border-width-base)]',
         SIZE_CLASSES[size],
+        hasSideChrome ? INSET_X_CLASSES[size] : undefined,
         ...appearanceClasses,
         !disabled && focusRing,
         disabled ? 'cursor-not-allowed opacity-[var(--opacity-disabled)]' : 'cursor-text',
@@ -214,6 +230,7 @@ export const Input = React.forwardRef<HTMLDivElement, InputProps>((props, ref) =
         type={type}
         className={cn(
           'flex-1 min-w-0 bg-transparent outline-none text-[inherit] font-[inherit] leading-[inherit] cursor-[inherit] placeholder:text-[var(--color-text-muted)]',
+          !hasSideChrome && INSET_X_CLASSES[size],
           isNumber && '[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [appearance:textfield]',
         )}
         placeholder={placeholder}

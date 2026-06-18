@@ -26,6 +26,9 @@ export const STORAGE_MONTHS = 12;
 /** Месяцев на одной «странице» графика и таблицы (полгода). */
 export const DYNAMICS_MONTHS_PER_PAGE = 6;
 
+/** Месяцев на странице на мобилке (квартал). */
+export const DYNAMICS_MONTHS_PER_PAGE_MOBILE = 3;
+
 /** Подписи табов динамики, напр. «Сентябрь — Февраль» (monthLabels — полные имена). */
 export function buildDynamicsPageTabLabels(
   monthLabels: string[],

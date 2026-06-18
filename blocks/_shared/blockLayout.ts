@@ -316,7 +316,7 @@ export const BLOCK_CALCULATOR_WORKSPACE_CLASS = cn(
   BLOCK_GLASS_CHROME_PANEL_CLASS,
   'relative z-10',
   'bg-[color-mix(in_srgb,var(--color-surface-1)_82%,transparent)]',
-  'p-[var(--space-inset-l)]',
+  'p-[var(--space-inset-m)] min-[480px]:p-[var(--space-inset-l)]',
   'desktop:p-[var(--space-inset-xl)]',
 );
 
@@ -324,6 +324,35 @@ export const BLOCK_CALCULATOR_WORKSPACE_CLASS = cn(
 export const BLOCK_CALCULATOR_GRID_CLASS = cn(
   'grid w-full min-w-0 grid-cols-1 items-stretch gap-[var(--space-section-content-l)]',
   'min-[1024px]:grid-cols-[minmax(0,var(--space-320))_minmax(0,1fr)]',
+);
+
+/** Compact gray stat card — case study inline stats and cabinet KPI strip. */
+export const BLOCK_COMPACT_STAT_CARD_CLASS = cn(
+  BLOCK_CARD_COMPACT_CLASS,
+  BLOCK_CARD_COMPACT_INSET_CLASS,
+  'flex min-w-0 flex-col gap-[var(--space-section-stack-s)]',
+  'bg-[var(--color-surface-2)]',
+);
+
+/** Calculator — light inset for numeric inputs (area, yield, price). */
+export const BLOCK_CALCULATOR_FIELD_CARD_CLASS = cn(
+  'rounded-[var(--radius-default)] border border-solid border-[var(--color-border-base)]',
+  'bg-[var(--color-surface-2)] px-[var(--space-12)] py-[var(--space-10)]',
+);
+
+/** Calculator — chart + metrics table: horizontal scroll on narrow viewports. */
+export const BLOCK_CALCULATOR_CHART_SCROLL_CLASS = cn(
+  'w-full min-w-0 overflow-x-auto [-webkit-overflow-scrolling:touch]',
+  'max-[1023px]:pb-[var(--space-2)]',
+  '[scrollbar-width:thin]',
+);
+
+/** Calculator — summary KPI cards: 2×2 grid (mobile and desktop). */
+export const BLOCK_CALCULATOR_SUMMARY_GRID_CLASS = cn(
+  'grid w-full min-w-0 grid-cols-1',
+  'gap-[var(--space-8)]',
+  'min-[640px]:grid-cols-2',
+  'min-[1024px]:grid-cols-4 min-[1024px]:gap-[var(--grid-desktop-gutter)]',
 );
 
 /** @deprecated Use BLOCK_GLASS_CHROME_PANEL_CLASS */
@@ -1088,14 +1117,6 @@ export const CASE_STUDY_ANCHOR_LINK_ACTIVE_CLASS = cn(
   'w-full',
 );
 
-/** Compact gray stat card — case study inline stats and cabinet KPI strip. */
-export const BLOCK_COMPACT_STAT_CARD_CLASS = cn(
-  BLOCK_CARD_COMPACT_CLASS,
-  BLOCK_CARD_COMPACT_INSET_CLASS,
-  'flex min-w-0 flex-col gap-[var(--space-section-stack-s)]',
-  'bg-[var(--color-surface-2)]',
-);
-
 export const CASE_STUDY_STAT_CARD_CLASS = BLOCK_COMPACT_STAT_CARD_CLASS;
 
 /** Case study inline stats — 2-col grid inside article column. */
@@ -1252,6 +1273,15 @@ export const APP_SHELL_TOPBAR_CONTEXT_CLASS = cn(
 
 export const APP_SHELL_TOPBAR_USER_CLASS = cn(
   'shrink-0 text-style-body-sm text-[var(--color-text-secondary)]',
+);
+
+export const APP_SHELL_TOPBAR_ACTIONS_CLASS = cn(
+  'flex shrink-0 items-center gap-[var(--space-section-stack-s)]',
+);
+
+export const APP_SHELL_TOPBAR_LOGOUT_CLASS = cn(
+  'cursor-pointer border-0 bg-transparent p-0',
+  'text-style-body-sm text-[var(--color-brand-primary)] underline-offset-2 hover:underline',
 );
 
 export const APP_SHELL_MOBILE_NAV_CLASS = cn(
@@ -1421,15 +1451,19 @@ export const ADMIN_EDITOR_FORM_PANEL_CLASS = cn(
 );
 
 export const ADMIN_FORM_STACK_CLASS = cn(
-  'flex w-full min-w-0 flex-col gap-[var(--space-section-stack-m)]',
+  'flex w-full min-w-0 flex-col gap-[var(--space-20)]',
 );
 
 export const ADMIN_FORM_SECTION_TITLE_CLASS = cn(
   'm-0 font-medium text-style-h4 text-[var(--color-text-primary)]',
 );
 
+export const ADMIN_FORM_FIELD_CLASS = cn(
+  'flex w-full min-w-0 flex-col gap-[var(--space-4)]',
+);
+
 export const ADMIN_FORM_FIELD_LABEL_CLASS = cn(
-  'mb-[var(--space-6)] block text-style-body font-medium text-[var(--color-text-secondary)]',
+  'block text-style-body font-medium text-[var(--color-text-secondary)]',
 );
 
 export const ADMIN_REPEATABLE_ITEM_CLASS = cn(

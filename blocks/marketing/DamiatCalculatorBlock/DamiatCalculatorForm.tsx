@@ -1,9 +1,10 @@
-import React, { useCallback, useMemo } from 'react';
-import { Input } from '../../../components/primitives/Input';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Slider } from '../../../components/primitives/Slider';
 import { Button } from '../../../components/primitives/Button';
 import { Switch } from '../../../components/primitives/Switch';
+import { ShareIcon } from '../../../components/icons';
 import { cn } from '../../../components/primitives/_shared';
+import { BLOCK_CALCULATOR_FIELD_CARD_CLASS } from '../../_shared/blockLayout';
 import type { CalculatorCropData } from './calculatorCropsData';
 import { getMockPotatoCrop } from './calculatorPriceApi';
 import { PRICE_ADJUST_MAX, PRICE_ADJUST_MIN } from './calculatorConfig';
@@ -44,20 +45,66 @@ function SidebarSection({
   );
 }
 
-function FieldLabel({ children, unit }: { children: React.ReactNode; unit?: string }) {
+function FieldLabel({
+  children,
+  unit,
+  className,
+}: {
+  children: React.ReactNode;
+  unit?: string;
+  className?: string;
+}) {
   return (
-    <span className="mb-[var(--space-6)] block text-style-body font-medium text-[var(--color-text-secondary)]">
+    <span
+      className={cn(
+        'mb-[var(--space-6)] block text-style-body font-medium text-[var(--color-text-secondary)]',
+        className,
+      )}
+    >
       {children}
       {unit ? <span className="font-normal text-[var(--color-text-muted)]">, {unit}</span> : null}
     </span>
   );
 }
 
-const numericInputProps = {
-  type: 'text' as const,
-  inputMode: 'decimal' as const,
-  autoComplete: 'off',
-};
+function FieldCard({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <div className={cn(BLOCK_CALCULATOR_FIELD_CARD_CLASS, className)}>{children}</div>;
+}
+
+function FlatFieldInput({
+  value,
+  placeholder,
+  onChange,
+  className,
+}: {
+  value: string;
+  placeholder: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  className?: string;
+}) {
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={value}
+      placeholder={placeholder}
+      onChange={onChange}
+      className={cn(
+        'block w-full border-0 bg-transparent p-0 outline-none',
+        'text-style-body text-style-tabular font-normal leading-[var(--line-height-24)] text-[var(--color-text-primary)]',
+        'placeholder:font-normal placeholder:text-[var(--color-text-primary)]',
+        className,
+      )}
+    />
+  );
+}
 
 export interface DamiatCalculatorFormProps
   extends Pick<DamiatCalculatorBlockProps, 'devicesTitle'> {
@@ -65,9 +112,8 @@ export interface DamiatCalculatorFormProps
   values: DamiatCalculatorFormValues;
   onValuesChange: (values: DamiatCalculatorFormValues) => void;
   onDeviceChange: (device1: boolean) => void;
-  /** Суммарная прибыль за сезон по активному сценарию; null — нет объёма */
-  seasonProfitRub: string | null;
   onResetUniformSales: () => void;
+  onShareCalculation?: () => boolean | Promise<boolean>;
 }
 
 /** Левая панель калькулятора (параметры урожая + цена). */
@@ -76,8 +122,8 @@ export const DamiatCalculatorForm: React.FC<DamiatCalculatorFormProps> = ({
   values,
   onValuesChange,
   onDeviceChange,
-  seasonProfitRub,
   onResetUniformSales,
+  onShareCalculation,
   devicesTitle = 'Генератор DAMIAT',
 }) => {
   const update = useCallback(
@@ -108,143 +154,157 @@ export const DamiatCalculatorForm: React.FC<DamiatCalculatorFormProps> = ({
       ? `${values.priceAdjustPercent > 0 ? '+' : ''}${values.priceAdjustPercent}%`
       : '0%';
 
+  const [shareCopied, setShareCopied] = useState(false);
+  const shareResetTimerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(
+    () => () => {
+      if (shareResetTimerRef.current) clearTimeout(shareResetTimerRef.current);
+    },
+    [],
+  );
+
+  const handleShareClick = useCallback(async () => {
+    if (!onShareCalculation) return;
+    const copied = await onShareCalculation();
+    if (!copied) return;
+
+    setShareCopied(true);
+    if (shareResetTimerRef.current) clearTimeout(shareResetTimerRef.current);
+    shareResetTimerRef.current = setTimeout(() => setShareCopied(false), 2500);
+  }, [onShareCalculation]);
+
   return (
     <aside className="flex h-full min-h-full w-full min-w-0 flex-col text-style-body">
       <div className="flex min-h-0 flex-1 flex-col">
         <SidebarSection title="Параметры урожая">
-          <div className="flex flex-col gap-[var(--space-section-content-m)]">
-            <div className="grid grid-cols-2 gap-[var(--space-12)]">
+          <div className="flex flex-col gap-[var(--space-20)] max-[767px]:gap-[var(--space-12)]">
+            <div className="grid grid-cols-2 gap-[var(--space-10)] max-[479px]:gap-[var(--space-8)]">
               <div className="min-w-0">
                 <FieldLabel unit="га">Площадь</FieldLabel>
-                <Input
-                  size="lg"
-                  fullWidth
-                  placeholder="500"
-                  value={values.hectares}
-                  onChange={(e) => update({ hectares: e.target.value })}
-                  inputProps={numericInputProps}
-                />
+                <FieldCard>
+                  <FlatFieldInput
+                    placeholder="500"
+                    value={values.hectares}
+                    onChange={(e) => update({ hectares: e.target.value })}
+                  />
+                </FieldCard>
               </div>
               <div className="min-w-0">
                 <FieldLabel unit="т/га">Урожайность</FieldLabel>
-                <Input
-                  size="lg"
-                  fullWidth
-                  placeholder={String(crop.defaultYieldTonsPerHa)}
-                  value={values.yieldTonsPerHa}
-                  onChange={(e) => update({ yieldTonsPerHa: e.target.value })}
-                  inputProps={numericInputProps}
-                />
+                <FieldCard>
+                  <FlatFieldInput
+                    placeholder={String(crop.defaultYieldTonsPerHa)}
+                    value={values.yieldTonsPerHa}
+                    onChange={(e) => update({ yieldTonsPerHa: e.target.value })}
+                  />
+                </FieldCard>
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <FieldLabel unit="т">Общий объём урожая</FieldLabel>
-              <span className="text-style-h4 text-style-tabular block font-semibold leading-tight text-[var(--color-brand-primary)]">
+              <span className="text-style-tabular mt-[var(--space-4)] block text-[length:var(--font-size-16)] font-medium leading-[var(--line-height-24)] text-[var(--color-brand-primary)]">
                 {totalTons > 0 ? formatTons(totalTons) : '—'}
               </span>
-              <Button
+              <button
                 type="button"
-                appearance="ghost"
-                size="sm"
-                className="mt-[var(--space-4)] h-auto px-0 font-normal"
+                className="mt-[var(--space-4)] cursor-pointer border-0 bg-transparent p-0 text-left text-style-body font-normal text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-[var(--opacity-disabled)]"
                 onClick={onResetUniformSales}
                 disabled={totalTons <= 0}
               >
                 Распределить продажи
-              </Button>
+              </button>
             </div>
           </div>
         </SidebarSection>
 
-        <SidebarSection title="Параметры стоимости" className="mt-[var(--space-48)]">
-          <div className="flex flex-col gap-[var(--space-section-content-m)]">
-            <div>
-              <FieldLabel unit="₽/т">Цена при сборке урожая</FieldLabel>
-              <Input
-                size="lg"
-                fullWidth
-                placeholder={defaultBasePrice > 0 ? String(Math.round(defaultBasePrice)) : '15600'}
-                value={values.manualBasePricePerTon}
-                onChange={(e) => update({ manualBasePricePerTon: e.target.value })}
-                inputProps={numericInputProps}
-              />
-            </div>
-
-            <div className="flex items-baseline justify-between gap-[var(--space-8)]">
-              <FieldLabel unit="₽/т">Средняя цена за год</FieldLabel>
-              <span className="text-style-body-lg text-style-tabular shrink-0 font-semibold leading-tight text-[var(--color-brand-primary)]">
-                {avgPriceYear}
-              </span>
-            </div>
-
-            <div>
-              <FieldLabel>Корректировка цены</FieldLabel>
-              <div className="flex items-center gap-[var(--space-8)]">
-                <span className="w-[var(--space-36)] shrink-0 text-style-body-sm text-[var(--color-text-muted)]">
-                  {PRICE_ADJUST_MIN}%
-                </span>
-                <Slider
-                  size="md"
-                  className="flex-1"
-                  min={PRICE_ADJUST_MIN}
-                  max={PRICE_ADJUST_MAX}
-                  step={1}
-                  value={values.priceAdjustPercent}
-                  onChange={(v) => update({ priceAdjustPercent: v })}
-                />
-                <span className="w-[var(--space-36)] shrink-0 text-right text-style-body-sm text-[var(--color-text-muted)]">
-                  +{PRICE_ADJUST_MAX}%
-                </span>
+        <SidebarSection
+          title="Параметры стоимости"
+          className="mt-[var(--space-24)] min-[1024px]:mt-[var(--space-48)] max-[767px]:mt-[var(--space-16)]"
+        >
+          <div className="flex flex-col gap-[var(--space-16)] max-[767px]:gap-[var(--space-10)]">
+            <div className="flex flex-col gap-[var(--space-12)]">
+              <div className="min-w-0">
+                <FieldLabel unit="₽/т">Цена при сборке урожая</FieldLabel>
+                <FieldCard>
+                  <FlatFieldInput
+                    placeholder={defaultBasePrice > 0 ? String(Math.round(defaultBasePrice)) : '15600'}
+                    value={values.manualBasePricePerTon}
+                    onChange={(e) => update({ manualBasePricePerTon: e.target.value })}
+                  />
+                </FieldCard>
               </div>
-              <p className="m-0 mt-[var(--space-8)] text-center text-style-body font-medium text-[var(--color-text-primary)]">
-                {adjustLabel}
-              </p>
+
+              <div className="flex min-w-0 flex-col gap-[var(--space-8)] max-[767px]:gap-[var(--space-6)]">
+                <div className="flex min-w-0 items-baseline justify-between gap-[var(--space-8)] max-[479px]:flex-col max-[479px]:items-start max-[479px]:gap-[var(--space-2)]">
+                  <FieldLabel unit="₽/т" className="mb-0 shrink min-w-0">
+                    Средняя цена за год
+                  </FieldLabel>
+                  <span className="shrink-0 whitespace-nowrap text-style-h4 text-style-tabular font-semibold leading-none text-[var(--color-brand-primary)] max-[767px]:text-style-h4">
+                    {avgPriceYear}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="mb-[var(--space-6)]">
+                    <FieldLabel className="mb-0">Корректировка цены</FieldLabel>
+                  </div>
+                  <div className="flex items-center gap-[var(--space-8)] max-[767px]:gap-0">
+                    <span className="w-[var(--space-36)] shrink-0 text-style-body-sm text-[var(--color-text-muted)] min-[768px]:block max-[767px]:hidden">
+                      {PRICE_ADJUST_MIN}%
+                    </span>
+                    <Slider
+                      size="md"
+                      className="min-h-[var(--space-44)] w-full flex-1 max-[767px]:min-h-[var(--space-36)]"
+                      min={PRICE_ADJUST_MIN}
+                      max={PRICE_ADJUST_MAX}
+                      step={1}
+                      value={values.priceAdjustPercent}
+                      onChange={(v) => update({ priceAdjustPercent: v })}
+                    />
+                    <span className="w-[var(--space-36)] shrink-0 text-right text-style-body-sm text-[var(--color-text-muted)] min-[768px]:block max-[767px]:hidden">
+                      +{PRICE_ADJUST_MAX}%
+                    </span>
+                  </div>
+                  <div className="mt-[var(--space-4)] hidden justify-between text-style-caption text-[var(--color-text-muted)] max-[767px]:flex">
+                    <span>{PRICE_ADJUST_MIN}%</span>
+                    <span className="font-medium text-[var(--color-text-secondary)]">{adjustLabel}</span>
+                    <span>+{PRICE_ADJUST_MAX}%</span>
+                  </div>
+                  <p className="m-0 mt-[var(--space-6)] text-center text-style-body-sm font-medium text-[var(--color-text-secondary)] max-[767px]:hidden">
+                    {adjustLabel}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </SidebarSection>
       </div>
 
-      <div className="mt-auto flex shrink-0 flex-col pt-[var(--space-section-content-m)]">
-        <label className="mb-[var(--space-32)] flex cursor-pointer items-center justify-center gap-[var(--space-32)]">
-          <span className="text-style-body font-medium leading-snug text-[var(--color-text-primary)]">
-            {devicesTitle}
-          </span>
-          <Switch
-            size="md"
-            state={values.device1 ? 'on' : 'off'}
-            onToggle={onDeviceChange}
-            aria-label={devicesTitle}
-          />
-        </label>
+      <div className="mt-auto shrink-0 pt-[var(--space-12)]">
+        <div className="flex flex-col items-center gap-[var(--space-10)]">
+          <label className="flex cursor-pointer items-center gap-[var(--space-10)]">
+            <span className="text-style-body-sm font-medium leading-snug text-[var(--color-text-primary)]">
+              {devicesTitle}
+            </span>
+            <Switch
+              size="md"
+              state={values.device1 ? 'on' : 'off'}
+              onToggle={onDeviceChange}
+              aria-label={devicesTitle}
+            />
+          </label>
 
-        <div
-          className={cn(
-            'rounded-[var(--radius-medium)] border px-[var(--space-inset-l)] py-[var(--space-10)] shadow-elevation-1',
-            values.device1
-              ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-muted)]'
-              : 'border-[var(--color-danger-base)] bg-[var(--color-danger-subtle)]',
-          )}
-        >
-          <span className="text-style-body font-medium leading-snug text-[var(--color-text-muted)]">
-            Прибыль за сезон
-          </span>
-          <span
-            className={cn(
-              'text-style-h3 text-style-tabular mt-[var(--space-4)] block font-semibold leading-none tracking-tight',
-              seasonProfitRub && values.device1 && 'text-[var(--color-brand-primary)]',
-              seasonProfitRub && !values.device1 && 'text-[var(--color-danger-base)]',
-              !seasonProfitRub && 'text-[var(--color-text-muted)]',
-            )}
+          <Button
+            type="button"
+            appearance="outline"
+            size="sm"
+            className="min-h-[var(--space-36)] rounded-[var(--radius-pill)] border-[var(--color-brand-primary)] px-[var(--space-12)] text-[var(--color-brand-primary)]"
+            iconLeft={<ShareIcon />}
+            onClick={handleShareClick}
           >
-            {seasonProfitRub ?? '—'}
-          </span>
-          <p className="m-0 mt-[var(--space-4)] text-style-caption font-normal leading-snug text-[var(--color-text-muted)]">
-            {seasonProfitRub
-              ? 'продажи − потери − расходы'
-              : values.device1
-                ? 'В сценарии есть DAMIAT — ниже эффект экономии'
-                : 'Без DAMIAT — ниже упущенная выгода и потери'}
-          </p>
+            {shareCopied ? 'Скопировано' : 'Поделиться расчётом'}
+          </Button>
         </div>
       </div>
     </aside>

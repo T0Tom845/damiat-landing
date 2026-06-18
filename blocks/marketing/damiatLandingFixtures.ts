@@ -598,8 +598,8 @@ export const damiatFooterContent: FooterBlockProps = {
     { label: 'Демо', href: '#contact' },
   ],
   contacts: [
-    { label: 'Продукт', value: 'hello@damiat.io', href: 'mailto:hello@damiat.io' },
-    { label: 'Внедрение', value: 'sales@damiat.io', href: 'mailto:sales@damiat.io' },
+    { label: 'Продукт', value: 'hello@damiat.ru', href: 'mailto:hello@damiat.ru' },
+    { label: 'Внедрение', value: 'sales@damiat.ru', href: 'mailto:sales@damiat.ru' },
     { label: 'Телефон', value: '+7 (495) 000-00-00', href: 'tel:+74950000000' },
   ],
   legalLinks: [

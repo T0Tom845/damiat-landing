@@ -21,6 +21,8 @@ export interface DamiatCabinetPageProps {
   telemetry: CabinetStatItem[];
   panels: ShowcasePanelItem[];
   defaultActiveId?: string;
+  onLogout?: AppShellBlockProps['onLogout'];
+  logoutLabel?: AppShellBlockProps['logoutLabel'];
   className?: string;
 }
 
@@ -68,6 +70,8 @@ export const DamiatCabinetPage: React.FC<DamiatCabinetPageProps> = ({
   telemetry,
   panels,
   defaultActiveId = 'overview',
+  onLogout,
+  logoutLabel,
   className,
 }) => {
   const [activeId, setActiveId] = useState(defaultActiveId);
@@ -85,6 +89,8 @@ export const DamiatCabinetPage: React.FC<DamiatCabinetPageProps> = ({
       nav={nav}
       activeId={activeId}
       onNavigate={setActiveId}
+      onLogout={onLogout}
+      logoutLabel={logoutLabel}
       className={className}
     >
       {activeId === 'overview' ? (

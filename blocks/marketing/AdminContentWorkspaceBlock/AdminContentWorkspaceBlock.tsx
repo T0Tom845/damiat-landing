@@ -9,15 +9,23 @@ import type {
   AdminContentKind,
   AdminEventDraft,
 } from '../AdminContentEditorBlock/AdminContentEditor.types';
+import { normalizeContentDraft } from '../AdminContentEditorBlock/AdminContentEditor.types';
 import { AdminContentListBlock } from '../AdminContentListBlock';
 
 export interface AdminContentWorkspaceBlockProps {
   kind: AdminContentKind;
   items: AdminContentDraft[];
   onItemsChange: (items: AdminContentDraft[]) => void;
+  /** When set, save/publish call API before updating local state. */
+  onPersistItem?: (draft: AdminContentDraft) => Promise<AdminContentDraft>;
+  /** When set, delete calls API before updating local state. */
+  onRemoveItem?: (id: string) => Promise<void>;
+  /** Load full record before opening editor (e.g. GET /admin/cases/:id). */
+  onLoadItem?: (id: string) => Promise<AdminContentDraft>;
+  loading?: boolean;
+  className?: string;
   initialView?: 'list' | 'edit';
   initialSelectedId?: string;
-  className?: string;
 }
 
 function createEmptyDraft(kind: AdminContentKind): AdminContentDraft {
@@ -62,6 +70,10 @@ export const AdminContentWorkspaceBlock: React.FC<AdminContentWorkspaceBlockProp
   kind,
   items,
   onItemsChange,
+  onPersistItem,
+  onRemoveItem,
+  onLoadItem,
+  loading = false,
   initialView = 'list',
   initialSelectedId,
   className,
@@ -74,17 +86,19 @@ export const AdminContentWorkspaceBlock: React.FC<AdminContentWorkspaceBlockProp
     }
     return null;
   });
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLoadingDraft, setIsLoadingDraft] = useState(false);
 
   const upsertItem = useCallback(
     (nextDraft: AdminContentDraft) => {
-      const exists = items.some((item) => item.id === nextDraft.id);
       const updated = {
         ...nextDraft,
         updatedAt: new Date().toISOString().slice(0, 10),
       };
-      onItemsChange(
-        exists ? items.map((item) => (item.id === updated.id ? updated : item)) : [...items, updated],
+      const withoutStale = items.filter(
+        (item) => item.id !== updated.id && item.slug !== updated.slug,
       );
+      onItemsChange([...withoutStale, updated]);
       setDraft(updated);
     },
     [items, onItemsChange],
@@ -97,38 +111,85 @@ export const AdminContentWorkspaceBlock: React.FC<AdminContentWorkspaceBlockProp
     setView('edit');
   };
 
-  const handleEdit = (id: string) => {
+  const handleEdit = async (id: string) => {
     const item = items.find((entry) => entry.id === id);
     if (!item) return;
-    setDraft({ ...item });
+
     setSelectedId(id);
     setView('edit');
+
+    if (onLoadItem && !id.startsWith('new-')) {
+      setIsLoadingDraft(true);
+      setDraft(null);
+      try {
+        const loaded = await onLoadItem(id);
+        setDraft(normalizeContentDraft(loaded));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Не удалось загрузить';
+        toast({ appearance: 'error', title: message });
+        setView('list');
+        setDraft(null);
+        setSelectedId(undefined);
+      } finally {
+        setIsLoadingDraft(false);
+      }
+      return;
+    }
+
+    setDraft(normalizeContentDraft(item));
   };
 
-  const handleDelete = (id: string) => {
-    onItemsChange(items.filter((item) => item.id !== id));
-    toast({ appearance: 'success', title: 'Запись удалена' });
-    setView('list');
-    setDraft(null);
-    setSelectedId(undefined);
+  const handleDelete = async (id: string) => {
+    try {
+      if (onRemoveItem) {
+        await onRemoveItem(id);
+      }
+      onItemsChange(items.filter((item) => item.id !== id));
+      toast({ appearance: 'success', title: 'Запись удалена' });
+      setView('list');
+      setDraft(null);
+      setSelectedId(undefined);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Не удалось удалить';
+      toast({ appearance: 'error', title: message });
+    }
   };
 
-  if (view === 'edit' && draft) {
+  const persistDraft = async (nextDraft: AdminContentDraft, successTitle: string) => {
+    if (isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const saved = onPersistItem ? await onPersistItem(nextDraft) : nextDraft;
+      upsertItem(normalizeContentDraft(saved));
+      toast({ appearance: 'success', title: successTitle });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Не удалось сохранить';
+      toast({ appearance: 'error', title: message });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (view === 'edit') {
+    if (isLoadingDraft || !draft) {
+      return (
+        <div className={cn(ADMIN_WORKSPACE_CLASS, className)}>
+          <p className="m-0 text-style-body text-[var(--color-text-secondary)]">Загрузка…</p>
+        </div>
+      );
+    }
+
     return (
       <div className={cn(ADMIN_WORKSPACE_CLASS, className)}>
         <AdminContentEditorBlock
           draft={draft}
-          onChange={setDraft}
+          onChange={(next) => setDraft(normalizeContentDraft(next))}
           onBack={() => setView('list')}
-          onSave={(next) => {
-            upsertItem(next);
-            toast({ appearance: 'success', title: 'Черновик сохранён' });
-          }}
-          onPublish={(next) => {
-            upsertItem({ ...next, status: 'published' });
-            toast({ appearance: 'success', title: 'Опубликовано' });
-          }}
+          onSave={(next) => persistDraft(next, 'Черновик сохранён')}
+          onPublish={(next) => persistDraft({ ...next, status: 'published' }, 'Опубликовано')}
           onDelete={handleDelete}
+          saveDisabled={isSaving || loading}
         />
       </div>
     );
@@ -142,6 +203,7 @@ export const AdminContentWorkspaceBlock: React.FC<AdminContentWorkspaceBlockProp
         onCreate={handleCreate}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        loading={loading}
       />
     </div>
   );

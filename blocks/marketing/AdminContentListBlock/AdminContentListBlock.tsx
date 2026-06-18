@@ -19,6 +19,7 @@ export interface AdminContentListBlockProps {
   onCreate: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  loading?: boolean;
   className?: string;
 }
 
@@ -33,6 +34,7 @@ export const AdminContentListBlock: React.FC<AdminContentListBlockProps> = ({
   onCreate,
   onEdit,
   onDelete,
+  loading = false,
   className,
 }) => {
   const [query, setQuery] = useState('');
@@ -62,7 +64,11 @@ export const AdminContentListBlock: React.FC<AdminContentListBlockProps> = ({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className={ADMIN_EMPTY_STATE_CLASS}>
+          <p className="m-0">Загрузка…</p>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className={ADMIN_EMPTY_STATE_CLASS}>
           <p className="m-0">Нет записей. Создайте первую или измените поиск.</p>
           <Button appearance="brand" size="md" onClick={onCreate}>

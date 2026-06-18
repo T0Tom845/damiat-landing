@@ -53,7 +53,7 @@ export function createDamiatContactSubmitHandler(
           window.alert('Заявка отправлена. Мы свяжемся с вами в ближайшее время.');
         })
         .catch(() => {
-          window.alert('Не удалось отправить заявку. Попробуйте позже или напишите на hello@damiat.io');
+          window.alert('Не удалось отправить заявку. Попробуйте позже или напишите на hello@damiat.ru');
         });
       return;
     }

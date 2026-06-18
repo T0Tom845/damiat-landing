@@ -212,6 +212,12 @@
   --space-image-xl-min: var(--space-360);
   --space-image-xs-max: var(--space-160);
   --space-image-xs-min: var(--space-80);
+  --space-input-inset-x-lg: var(--space-20);
+  --space-input-inset-x-md: var(--space-16);
+  --space-input-inset-x-sm: var(--space-12);
+  --space-input-lg: var(--space-40);
+  --space-input-md: var(--space-36);
+  --space-input-sm: var(--space-28);
   --space-inset-l: var(--space-12);
   --space-inset-m: var(--space-9);
   --space-inset-s: var(--space-6);

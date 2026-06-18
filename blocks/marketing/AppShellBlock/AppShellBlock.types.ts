@@ -13,6 +13,9 @@ export interface AppShellBlockProps {
   nav: AppShellNavItem[];
   activeId: string;
   onNavigate?: (id: string) => void;
+  /** Consumer: завершить сессию и выйти из кабинета/админки */
+  onLogout?: () => void;
+  logoutLabel?: string;
   children: React.ReactNode;
   className?: string;
 }
