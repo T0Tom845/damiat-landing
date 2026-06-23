@@ -22,6 +22,7 @@ templates/damiat-consumer-app/node_modules/
 templates/damiat-consumer-app/dist/
 services/damiat-api/node_modules/
 services/damiat-api/dist/
+test_users.txt
 services/damiat-api/data/
 
 .vercel

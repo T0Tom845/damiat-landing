@@ -1,2 +1,0 @@
-admin@damiat.ru|admin123
-user@damiat.ru|user1234

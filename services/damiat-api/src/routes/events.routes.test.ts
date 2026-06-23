@@ -1,13 +1,14 @@
+import type { IncomingHttpHeaders } from 'node:http';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
+import { ADMIN_EMAIL, readSeedAdminPasswordForTests } from '../test/admin-credentials.js';
 import { buildApp } from '../app.js';
 import { prisma } from '../lib/prisma.js';
 
+const ADMIN_PASSWORD = readSeedAdminPasswordForTests();
 const TEST_SLUG = 'integration-test-event';
-const ADMIN_EMAIL = 'admin@damiat.ru';
-const ADMIN_PASSWORD = 'admin123';
 
-function extractSessionCookie(headers: Record<string, string | string[] | undefined>): string {
+function extractSessionCookie(headers: IncomingHttpHeaders): string {
   const setCookie = headers['set-cookie'];
   const cookies = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
   const sessionCookie = cookies.find((value) => value.startsWith('better-auth.session_token='));

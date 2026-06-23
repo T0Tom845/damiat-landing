@@ -1,7 +1,6 @@
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
-import { config } from './config.js';
 import { ensurePartnersUploadDir, getPartnersUploadDir, PARTNER_LOGO_PUBLIC_PREFIX } from './lib/partner-logo.js';
 import { registerBetterAuthHandler } from './plugins/better-auth.js';
 import { adminCaseRoutes } from './routes/admin/cases.js';
@@ -11,6 +10,7 @@ import { adminUserRoutes } from './routes/admin/users.js';
 import { publicCaseRoutes } from './routes/cases.js';
 import { publicEventRoutes } from './routes/events.js';
 import { publicPartnerRoutes } from './routes/partners.js';
+import { config, isProduction } from './config.js';
 import { healthRoutes } from './routes/health.js';
 import { testRoutes } from './routes/test.js';
 
@@ -38,7 +38,9 @@ export async function buildApp() {
   });
 
   await app.register(healthRoutes);
-  await app.register(testRoutes);
+  if (!isProduction) {
+    await app.register(testRoutes);
+  }
   await app.register(publicCaseRoutes);
   await app.register(adminCaseRoutes);
   await app.register(publicEventRoutes);

@@ -16,6 +16,12 @@ const ROLE_VALUES: Record<string, ApiUserRole> = {
   Администратор: 'admin',
 };
 
+export type BetterAuthRole = 'user' | 'admin';
+
+export function toBetterAuthRole(role: ApiUserRole): BetterAuthRole {
+  return role === 'admin' ? 'admin' : 'user';
+}
+
 export function toApiRole(role: string): ApiUserRole {
   return ROLE_VALUES[role] ?? 'user';
 }

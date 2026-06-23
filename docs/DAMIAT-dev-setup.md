@@ -85,12 +85,14 @@ npm run damiat:dev
 
 ## Тестовые пользователи
 
-Создаются командой `npm run damiat:api:db:seed`:
+Создаются командой `npm run damiat:api:db:seed` (пароль админа — из `DAMIAT_SEED_ADMIN_PASSWORD` в `services/damiat-api/.env`):
 
 | Email | Пароль | Роль |
 |-------|--------|------|
-| `admin@damiat.ru` | `admin123` | admin |
+| `admin@damiat.ru` | см. `DAMIAT_SEED_ADMIN_PASSWORD` в `.env` (по умолчанию в `.env.example`) | admin |
 | `user@damiat.ru` | `user1234` | user |
+
+На **production** задайте свой `DAMIAT_SEED_ADMIN_PASSWORD` (≥12 символов, верхний/нижний регистр, цифра, символ) и не используйте dev-дефолт.
 
 ---
 

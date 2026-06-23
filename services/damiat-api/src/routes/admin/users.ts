@@ -1,12 +1,14 @@
 import { Prisma } from '@prisma/client';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyRequest } from 'fastify';
 import { auth } from '../../auth.js';
 import {
   deriveUserName,
   generateTemporaryPassword,
   toAdminUserDto,
   toApiRole,
+  toBetterAuthRole,
 } from '../../lib/user-dto.js';
 import { validateCreateUserBody, validateUpdateUserBody } from '../../lib/user-validation.js';
 import { prisma } from '../../lib/prisma.js';
@@ -23,7 +25,7 @@ async function loadAdminUserDto(userId: string) {
   return toAdminUserDto(user);
 }
 
-function authHeaders(request: { headers: Record<string, unknown> }) {
+function authHeaders(request: FastifyRequest) {
   return fromNodeHeaders(request.headers);
 }
 
@@ -81,7 +83,7 @@ export const adminUserRoutes: FastifyPluginAsync = async (app) => {
           email: body.email,
           password,
           name,
-          role: apiRole,
+          role: toBetterAuthRole(apiRole),
           data: {
             organization: body.organization,
             passwordStatus,
@@ -97,6 +99,7 @@ export const adminUserRoutes: FastifyPluginAsync = async (app) => {
           organization: body.organization,
           passwordStatus,
           emailVerified: true,
+          role: apiRole,
         },
       });
 
@@ -129,16 +132,19 @@ export const adminUserRoutes: FastifyPluginAsync = async (app) => {
 
     const body = parsed.data;
     const headers = authHeaders(request);
+    const prismaData: Prisma.UserUpdateInput = {};
 
     try {
       if (body.role !== undefined) {
+        const apiRole = toApiRole(body.role);
         await auth.api.setRole({
           body: {
             userId: existing.id,
-            role: toApiRole(body.role),
+            role: toBetterAuthRole(apiRole),
           },
           headers,
         });
+        prismaData.role = apiRole;
       }
 
       if (body.password) {
@@ -150,8 +156,6 @@ export const adminUserRoutes: FastifyPluginAsync = async (app) => {
           headers,
         });
       }
-
-      const prismaData: Prisma.UserUpdateInput = {};
 
       if (body.organization !== undefined) {
         prismaData.organization = body.organization;

@@ -15,15 +15,29 @@ import {
   webinarIndexEventContent,
 } from './seed-data/events.js';
 import { partnerSeeds } from './seed-data/partners.js';
+import {
+  readSeedAdminPassword,
+  SEED_ADMIN_EMAIL,
+  updateCredentialPassword,
+} from './seed-admin-password.js';
 
 const prisma = new PrismaClient();
 const seedDir = path.dirname(fileURLToPath(import.meta.url));
 const repoPartnersDir = path.resolve(seedDir, '../../../Partners');
 
+if (process.env.NODE_ENV === 'production' && process.env.DAMIAT_ALLOW_SEED !== '1') {
+  console.error(
+    'Refusing to seed production database. Set DAMIAT_ALLOW_SEED=1 only for intentional first-time setup.',
+  );
+  process.exit(1);
+}
+
+const adminPassword = readSeedAdminPassword();
+
 const SEED_USERS = [
   {
-    email: 'admin@damiat.ru',
-    password: 'admin123',
+    email: SEED_ADMIN_EMAIL,
+    password: adminPassword,
     name: 'Администратор',
     role: 'admin',
     organization: 'DAMIAT',
@@ -80,6 +94,8 @@ async function main() {
           name: seedUser.name,
         },
       });
+    } else if (seedUser.email === SEED_ADMIN_EMAIL) {
+      await updateCredentialPassword(prisma, existing.id, seedUser.password);
     }
 
     await prisma.user.update({
@@ -95,6 +111,8 @@ async function main() {
 
     console.info(`Seeded user: ${seedUser.email} (${seedUser.role})`);
   }
+
+  console.info(`Admin login: ${SEED_ADMIN_EMAIL} (password from DAMIAT_SEED_ADMIN_PASSWORD)`);
 
   await prisma.caseStudy.upsert({
     where: { slug: AGRO_HOLDING_SLUG },
