@@ -18,6 +18,8 @@ import type { EventsBlockProps } from './EventsBlock/EventsBlock';
 import type { DamiatLandingPageProps } from './DamiatLandingPage/DamiatLandingPage';
 import type { DamiatCaseStudiesBlockProps } from './DamiatCaseStudiesBlock';
 import type { DamiatVolumeBenefitBlockProps } from './DamiatVolumeBenefitBlock';
+import type { DamiatDocumentsBlockProps } from './DamiatDocumentsBlock';
+import { damiatDocumentItems } from './demo-assets/damiatDocumentsAssets';
 import { damiatPartnerItems } from './demo-assets/damiatPartnerLogos';
 import { damiatCaseStudyImagesById } from './demo-assets/damiatCaseStudyImages';
 import {
@@ -543,6 +545,12 @@ export const damiatVolumeBenefitContent: DamiatVolumeBenefitBlockProps = {
   calculatorCtaLabel: 'Рассчитать под своё хозяйство',
 };
 
+export const damiatDocumentsContent: DamiatDocumentsBlockProps = {
+  title: 'Документы',
+  subtitle: 'Патенты на технологию генератора этилена и презентация DAMIAT.',
+  documents: damiatDocumentItems,
+};
+
 export const damiatTrustContent: TrustBlockProps = {
   title: 'Подтверждения и отрасль',
   pillars: [
@@ -627,6 +635,7 @@ export const damiatLandingArgs: DamiatLandingPageProps = {
   generatorBenefits: damiatGeneratorBenefitsContent,
   caseStudies: damiatCaseStudiesContent,
   volumeBenefit: damiatVolumeBenefitContent,
+  documents: damiatDocumentsContent,
   trust: damiatTrustContent,
   partners: damiatPartnersContent,
   contactHero: damiatContactHeroContent,

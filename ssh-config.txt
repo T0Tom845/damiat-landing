@@ -1,0 +1,5 @@
+Host damiat
+    HostName 178.236.245.176
+    User damiat-admin
+    IdentityFile ~/.ssh/damiat-key
+    Port 2264

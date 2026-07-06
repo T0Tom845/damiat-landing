@@ -21,6 +21,7 @@ import { ProcessBlock, type ProcessBlockProps } from '../ProcessBlock';
 import { ChooseUsBlock, type ChooseUsBlockProps } from '../ChooseUsBlock';
 import { DamiatCaseStudiesBlock, type DamiatCaseStudiesBlockProps } from '../DamiatCaseStudiesBlock';
 import { DamiatVolumeBenefitBlock, type DamiatVolumeBenefitBlockProps } from '../DamiatVolumeBenefitBlock';
+import { DamiatDocumentsBlock, type DamiatDocumentsBlockProps } from '../DamiatDocumentsBlock';
 import { TrustBlock, type TrustBlockProps } from '../TrustBlock';
 import { PartnersBlock, type PartnersBlockProps } from '../PartnersBlock';
 import { ContactHeroBlock, type ContactHeroBlockProps } from '../ContactHeroBlock';
@@ -77,6 +78,7 @@ export interface DamiatLandingScrollBodyProps {
   generatorBenefits: ChooseUsBlockProps;
   caseStudies: DamiatCaseStudiesBlockProps;
   volumeBenefit: DamiatVolumeBenefitBlockProps;
+  documents: DamiatDocumentsBlockProps;
   trust: TrustBlockProps;
   partners: PartnersBlockProps;
   contactHero: ContactHeroBlockProps;
@@ -101,6 +103,7 @@ export const DamiatLandingScrollBody: React.FC<DamiatLandingScrollBodyProps> = (
   generatorBenefits,
   caseStudies,
   volumeBenefit,
+  documents,
   trust,
   partners,
   contactHero,
@@ -252,6 +255,12 @@ export const DamiatLandingScrollBody: React.FC<DamiatLandingScrollBodyProps> = (
         </LandingSectionReveal>
       </div>
 
+      <div id="documents">
+        <LandingSectionReveal profile={motionProfile} intensity="medium">
+          <DamiatDocumentsBlock {...documents} />
+        </LandingSectionReveal>
+      </div>
+
       <div id="trust">
         <LandingSectionReveal profile={motionProfile} intensity="medium" staggerChildren>
           <TrustBlock {...trust} />
@@ -296,6 +305,7 @@ export interface DamiatLandingPageProps {
   generatorBenefits: ChooseUsBlockProps;
   caseStudies: DamiatCaseStudiesBlockProps;
   volumeBenefit: DamiatVolumeBenefitBlockProps;
+  documents: DamiatDocumentsBlockProps;
   trust: TrustBlockProps;
   partners: PartnersBlockProps;
   contactHero: ContactHeroBlockProps;
@@ -321,6 +331,7 @@ export const DamiatLandingPage: React.FC<DamiatLandingPageProps> = ({
   generatorBenefits,
   caseStudies,
   volumeBenefit,
+  documents,
   trust,
   partners,
   contactHero,
@@ -353,6 +364,7 @@ export const DamiatLandingPage: React.FC<DamiatLandingPageProps> = ({
         generatorBenefits={generatorBenefits}
         caseStudies={caseStudies}
         volumeBenefit={volumeBenefit}
+        documents={documents}
         trust={trust}
         partners={partners}
         contactHero={contactHero}

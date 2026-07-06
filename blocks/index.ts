@@ -120,6 +120,13 @@ export type {
 export { DamiatLandingPage } from './marketing/DamiatLandingPage';
 export type { DamiatLandingPageProps } from './marketing/DamiatLandingPage';
 
+export { DamiatDocumentsBlock } from './marketing/DamiatDocumentsBlock';
+export type {
+  DamiatDocumentsBlockProps,
+  DamiatDocumentItem,
+  DamiatDocumentKind,
+} from './marketing/DamiatDocumentsBlock';
+
 export { LoginBlock } from './marketing/LoginBlock';
 export type {
   LoginBlockProps,
