@@ -2,6 +2,7 @@ import React from 'react';
 import { SectionShell } from '../../_shared/SectionShell';
 import { BlockSectionHeader } from '../../_shared/BlockSectionHeader';
 import { SOLUTIONS_EQUAL_GRID_CLASS } from '../../_shared/blockLayout';
+import { cn } from '../../../components/primitives/_shared';
 import { DocumentCard } from './DocumentCard';
 import type { DamiatDocumentsBlockProps } from './DamiatDocumentsBlock.types';
 
@@ -29,7 +30,7 @@ export const DamiatDocumentsBlock: React.FC<DamiatDocumentsBlockProps> = ({
       <div className="flex w-full min-w-0 flex-col" style={{ gap: 'var(--space-section-content-l)' }}>
         <BlockSectionHeader title={title} subtitle={subtitle} />
 
-        <div className={SOLUTIONS_EQUAL_GRID_CLASS}>
+        <div className={cn(SOLUTIONS_EQUAL_GRID_CLASS, 'max-[767px]:justify-items-center')}>
           {documents.map((document) => (
             <DocumentCard key={document.id} {...document} />
           ))}
